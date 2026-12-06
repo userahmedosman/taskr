@@ -52,7 +52,14 @@ pub async fn update_task(Path(task_id):Path<u32>,State(state):State<AppState>, J
     }
 
     (StatusCode::NO_CONTENT, Json(task.clone()))
+
+}
+
+pub async fn delete_task(State(state):State<AppState>, Path(id):Path<u32>) -> StatusCode {
+    let mut tasks = state.tasks.lock().unwrap();
+    tasks.retain(|task|task.id != id);
     
+    StatusCode::NO_CONTENT
 }
 
 pub async fn tasks_list(State(state):State<AppState>) -> Json<Vec<Task>>{

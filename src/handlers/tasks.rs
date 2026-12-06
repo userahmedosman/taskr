@@ -12,7 +12,7 @@ pub async fn health() -> &'static str {
     "Server ready after health check"
 }
 
-pub async fn tasks(State(state):State<AppState>, Path(id):Path<u32>) -> Result<Json<Task>, StatusCode> {
+pub async fn task(State(state):State<AppState>, Path(id):Path<u32>) -> Result<Json<Task>, StatusCode> {
     let tasks = state.tasks.lock().unwrap();
 
     tasks.iter()
@@ -36,6 +36,23 @@ pub async fn create_task(State(state):State<AppState>, Json(payload):Json<Create
     tasks.push(task.clone());
 
     (StatusCode::CREATED, Json(task))
+}
+
+
+pub async fn update_task(Path(task_id):Path<u32>,State(state):State<AppState>, Json(payload):Json<UpdateTask>) -> (StatusCode,Json<Task>) {
+    let mut tasks = state.tasks.lock().unwrap();
+
+    let task = tasks.iter_mut().find(|task|task.id == task_id).unwrap();
+
+    if let Some(title) = payload.title {
+        task.title = title;
+    }
+    if let Some(done) = payload.done {
+        task.done = done;
+    }
+
+    (StatusCode::NO_CONTENT, Json(task.clone()))
+    
 }
 
 pub async fn tasks_list(State(state):State<AppState>) -> Json<Vec<Task>>{

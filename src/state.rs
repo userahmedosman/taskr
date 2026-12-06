@@ -16,10 +16,10 @@ impl AppState {
             Task{id:3, title:"title3".to_string(), done:false},
             Task{id:4, title:"title4".to_string(), done:false},
         ];
-
+        let total = seed.len() as u32;
         AppState {
             tasks: Arc::new(Mutex::new(seed)),
-            next_id: Arc::new(Mutex::new(0)),
+            next_id: Arc::new(Mutex::new(total+1)),
         }
     }
 }

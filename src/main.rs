@@ -1,8 +1,7 @@
-mod models;
 mod state;
 mod routes;
 mod handlers;
-
+mod models;
 use crate::routes::app;
 use crate::state::AppState;
 

@@ -5,11 +5,11 @@ use crate::models::{CreateTask, Task, UpdateTask};
 use crate::state::AppState;
 
 pub async fn root() -> &'static str {
-    "Backend initiated through axum and tokio"
+    "Simple Task ToDo CRUD system created using Axum / Tokio / Rust"
 }
 
 pub async fn health() -> &'static str {
-    "Server ready after health check"
+    "System is in stable health"
 }
 
 pub async fn task(State(state):State<AppState>, Path(id):Path<u32>) -> Result<Json<Task>, StatusCode> {
@@ -39,10 +39,10 @@ pub async fn create_task(State(state):State<AppState>, Json(payload):Json<Create
 }
 
 
-pub async fn update_task(Path(task_id):Path<u32>,State(state):State<AppState>, Json(payload):Json<UpdateTask>) -> (StatusCode,Json<Task>) {
+pub async fn update_task(Path(task_id):Path<u32>,State(state):State<AppState>, Json(payload):Json<UpdateTask>) -> Result<Json<Task>, StatusCode> {
     let mut tasks = state.tasks.lock().unwrap();
 
-    let task = tasks.iter_mut().find(|task|task.id == task_id).unwrap();
+    let task = tasks.iter_mut().find(|task|task.id == task_id).ok_or(StatusCode::NOT_FOUND)?;
 
     if let Some(title) = payload.title {
         task.title = title;
@@ -51,15 +51,22 @@ pub async fn update_task(Path(task_id):Path<u32>,State(state):State<AppState>, J
         task.done = done;
     }
 
-    (StatusCode::NO_CONTENT, Json(task.clone()))
+    Ok(Json(task.clone()))
 
 }
 
 pub async fn delete_task(State(state):State<AppState>, Path(id):Path<u32>) -> StatusCode {
     let mut tasks = state.tasks.lock().unwrap();
-    tasks.retain(|task|task.id != id);
     
-    StatusCode::NO_CONTENT
+    let total = tasks.len();
+    
+    tasks.retain(|task|task.id != id);
+
+    if tasks.len() < total{
+        StatusCode::NO_CONTENT
+    }else{
+        StatusCode::NOT_FOUND
+    }
 }
 
 pub async fn tasks_list(State(state):State<AppState>) -> Json<Vec<Task>>{

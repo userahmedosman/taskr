@@ -1,6 +1,6 @@
 use serde::{Serialize, Deserialize};
-
-#[derive(Serialize, Clone)]
+use sqlx::FromRow;
+#[derive(Serialize, FromRow, Debug)]
 pub struct Task{
    pub id: u32,
    pub title: String,

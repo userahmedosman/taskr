@@ -1,9 +1,14 @@
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use axum::Json;
+use axum::{Json};
 use crate::models::{CreateTask, Task, UpdateTask};
 use crate::state::AppState;
 
+
+pub fn internal_errors(err: sqlx::Error) -> StatusCode {
+    eprintln!("Internal error: {}", err);
+    StatusCode::INTERNAL_SERVER_ERROR
+}
 pub async fn root() -> &'static str {
     "Simple Task ToDo CRUD system created using Axum / Tokio / Rust"
 }
@@ -12,65 +17,62 @@ pub async fn health() -> &'static str {
     "System is in stable health"
 }
 
-pub async fn task(State(state):State<AppState>, Path(id):Path<u32>) -> Result<Json<Task>, StatusCode> {
-    let tasks = state.tasks.lock().unwrap();
+pub async fn task(State(state):State<AppState>, Path(id):Path<i64>) -> Result<Json<Task>, StatusCode> {
+    let task = sqlx::query_as::<_, Task>(
+        "SELECT * FROM tasks WHERE id = $1"
+    )
+        .bind(id)
+        .fetch_one(&state.pool)
+        .await
+        .map_err(internal_errors)?;
 
-    tasks.iter()
-        .find(|task|task.id == id)
-        .map(|t| Json(t.clone()))
-        .ok_or(StatusCode::NOT_FOUND)
+    Ok(Json(task))
 }
 
-pub async fn create_task(State(state):State<AppState>, Json(payload):Json<CreateTask>) -> (StatusCode,Json<Task>) {
+pub async fn create_task(State(state):State<AppState>, Json(payload):Json<CreateTask>) -> Result<(StatusCode,Json<Task>),StatusCode> {
 
-    let mut tasks = state.tasks.lock().unwrap();
-    let mut next_id = state.next_id.lock().unwrap();
+    let task = sqlx::query_as::<_, Task>(
+        "INSERT INTO tasks (title) VALUES ($1) RETURNING id, title, done"
+    ).bind(payload.title)
+        .fetch_one(&state.pool)
+        .await
+        .map_err(internal_errors)?;
 
-    let task = Task {
-        id:*next_id,
-        title: payload.title,
-        done: false
-    };
-
-    *next_id+=1;
-    tasks.push(task.clone());
-
-    (StatusCode::CREATED, Json(task))
+    Ok((StatusCode::CREATED, Json(task)))
 }
 
 
-pub async fn update_task(Path(task_id):Path<u32>,State(state):State<AppState>, Json(payload):Json<UpdateTask>) -> Result<Json<Task>, StatusCode> {
-    let mut tasks = state.tasks.lock().unwrap();
+pub async fn update_task(Path(id):Path<i64>,State(state):State<AppState>, Json(payload):Json<UpdateTask>) -> Result<Json<Task>, StatusCode> {
+    let task = sqlx::query_as::<_, Task>(
+        "UPDATE tasks SET title = $1, done = $2 WHERE id = $3"
+    ).bind(payload.title)
+    .bind(payload.done)
+    .bind(id)
+    .fetch_one(&state.pool)
+    .await
+    .map_err(internal_errors)?;
 
-    let task = tasks.iter_mut().find(|task|task.id == task_id).ok_or(StatusCode::NOT_FOUND)?;
 
-    if let Some(title) = payload.title {
-        task.title = title;
-    }
-    if let Some(done) = payload.done {
-        task.done = done;
-    }
-
-    Ok(Json(task.clone()))
+    Ok(Json(task))
 
 }
 
-pub async fn delete_task(State(state):State<AppState>, Path(id):Path<u32>) -> StatusCode {
-    let mut tasks = state.tasks.lock().unwrap();
-    
-    let total = tasks.len();
-    
-    tasks.retain(|task|task.id != id);
+pub async fn delete_task(State(state):State<AppState>, Path(id):Path<i64>) -> Result<(), StatusCode> {
+     sqlx::query_as::<_, Task>(
+        "DELETE FROM tasks WHERE id = $1"
+    ).bind(id)
+        .fetch_one(&state.pool)
+    .await
+        .map_err(internal_errors)?;
 
-    if tasks.len() < total{
-        StatusCode::NO_CONTENT
-    }else{
-        StatusCode::NOT_FOUND
-    }
+    Ok(())
 }
 
-pub async fn tasks_list(State(state):State<AppState>) -> Json<Vec<Task>>{
-    let tasks = state.tasks.lock().unwrap();
+pub async fn tasks_list(State(state):State<AppState>) -> Result<Json<Vec<Task>>, StatusCode>{
+    let tasks = sqlx::query_as::<_, Task>("SELECT * FROM tasks ORDER BY id")
+    .fetch_all(&state.pool)
+    .await
+        .map_err(internal_errors)?;
 
-    Json(tasks.clone())
+    Ok(Json(tasks))
 }

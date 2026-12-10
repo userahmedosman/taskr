@@ -2,7 +2,7 @@ use serde::{Serialize, Deserialize};
 use sqlx::FromRow;
 #[derive(Serialize, FromRow, Debug)]
 pub struct Task{
-   pub id: u32,
+   pub id: i64,
    pub title: String,
    pub done: bool
 }

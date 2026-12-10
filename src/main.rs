@@ -4,10 +4,23 @@ mod handlers;
 mod models;
 use crate::routes::app;
 use crate::state::AppState;
-
+use std::time::Duration;
+use sqlx::postgres::PgPoolOptions;
 #[tokio::main]
 async fn main() {
-    let state = AppState::new();
+    dotenvy::dotenv().expect("Failed to initialize dotenvy.");
+    let database_url = std::env::var("DATABASE_URL").expect("DATABASE_URL must be set");
+
+    let db= PgPoolOptions::new()
+        .max_connections(5)
+        .acquire_timeout(Duration::new(10, 0))
+        .connect(&database_url).await.expect("Failed to connect to the database.");
+
+    sqlx::migrate!("src/migrations")
+        .run(&db)
+        .await.expect("Failed to run migrations");
+    let state = AppState{pool:db};
+
     let app = app(state);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:7878").await.unwrap();
     println!("Server Listening on 127.0.0.1:7878");

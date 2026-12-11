@@ -21,7 +21,7 @@ impl IntoResponse for AppError {
             AppError::NotFound => (StatusCode::NOT_FOUND, "not found".to_string()),
             AppError::DatabaseError(err) =>
                 {
-                    eprintln!("{}:?", err);
+                    tracing::error!("{}:?", err);
                     (StatusCode::INTERNAL_SERVER_ERROR, "Internal server error".to_string())
                 }
         };

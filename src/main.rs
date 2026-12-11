@@ -2,6 +2,8 @@ mod state;
 mod routes;
 mod handlers;
 mod models;
+mod error;
+
 use crate::routes::app;
 use crate::state::AppState;
 use std::time::Duration;

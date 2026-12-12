@@ -3,7 +3,6 @@ use crate::handlers::tasks::{root, health, task, tasks_list, create_task, update
 use crate::state::AppState;
 use axum::middleware;
 use tower_http::trace::TraceLayer;
-use crate::middlewares;
 use crate::middlewares::request_id;
 
 

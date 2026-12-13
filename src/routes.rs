@@ -1,4 +1,4 @@
-use std::convert::identity;
+
 use axum::{routing::get, Router};
 use crate::handlers::tasks::{root, health, task, tasks_list, create_task, update_task, delete_task};
 use crate::state::AppState;

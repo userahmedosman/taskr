@@ -4,6 +4,7 @@ mod handlers;
 mod models;
 mod error;
 mod middlewares;
+mod visitor;
 
 use crate::routes::app;
 use crate::state::AppState;
@@ -19,6 +20,7 @@ async fn main() {
             .unwrap_or_else(|_| "taskr=debug,tower_http=dubug,sqlx=warn".into()),).init();
 
     let database_url = std::env::var("DATABASE_URL").expect("DATABASE_URL must be set");
+    let cookie_secure = std::env::var("COOKIE_SECURE").map(|v| v == "true").unwrap_or(false);
 
     let db= PgPoolOptions::new()
         .max_connections(5)
@@ -28,7 +30,7 @@ async fn main() {
     sqlx::migrate!("src/migrations")
         .run(&db)
         .await.expect("Failed to run migrations");
-    let state = AppState{pool:db};
+    let state = AppState{pool:db, cookie_secure};
 
     let app = app(state);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:7878").await.unwrap();

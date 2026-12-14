@@ -16,7 +16,10 @@ use crate::config::Config;
 
 #[tokio::main]
 async fn main() {
-    dotenvy::dotenv().expect("Failed to initialize dotenvy.");
+   let _ = dotenvy::dotenv();
+    if dotenvy::dotenv().is_err() {
+        eprintln!("No .env file found");
+    }
 
     tracing_subscriber::fmt().with_env_filter(
         tracing_subscriber::EnvFilter::try_from_default_env()
@@ -38,8 +41,8 @@ async fn main() {
     let state = AppState{pool:db, config:config.clone()};
 
     let app = app(state);
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:7878").await.unwrap();
-    tracing::info!("Server Listening on 127.0.0.1:{port}");
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:7878").await.unwrap();
+    tracing::info!("Server Listening on 0.0.0.0:{port}");
     axum::serve(listener, app).with_graceful_shutdown(shutdown_info())
         .await
         .unwrap();
@@ -49,25 +52,28 @@ async fn main() {
 }
 
 async fn shutdown_info() {
-    let ctrl_c = async {
-        tokio::signal::ctrl_c().await.expect("failed to install ctrl+c signal handler");
+    let ctr_c = async {
+        tokio::signal::ctrl_c()
+            .await
+            .expect("failed to install ctrl+c handler")
     };
+
     #[cfg(unix)]
     let terminate = async {
-        signal::unix::signal(signal::unix::SignalKind::terminate())
-        .expect("failed to install signal handler")
-        .recv()
-        .await;
-
+        tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+            .expect("failed to install SIGTERM handler")
+            .recv()
+            .await;
     };
 
     #[cfg(not(unix))]
     let terminate = std::future::pending::<()>();
 
-    tokio::select!{
-        _ = ctrl_c => {},
-        _ = terminate => {},
+    tokio::select! {
+        _ = ctr_c => {},
+        _ = terminate => {}
     }
+
 
     tracing::info!("signal received, shutting down...");
 }

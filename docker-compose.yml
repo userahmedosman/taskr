@@ -22,6 +22,17 @@ services:
       timeout: 3s
       retries: 10
       start_period: 30s
+  app:
+    build: .
+    ports:
+      - "7878:7878"
+    environment:
+      DATABASE_URL: postgres://taskr:taskr@db:5432/taskr
+      COOKIE_SECURE: "false"
+
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   taskr-pgdata:

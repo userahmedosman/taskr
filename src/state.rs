@@ -1,7 +1,9 @@
+use std::sync::Arc;
 use sqlx::PgPool;
+use crate::config::Config;
 
 #[derive(Clone)]
 pub struct AppState{
     pub pool: PgPool,
-    pub cookie_secure: bool,
+    pub config: Arc<Config>,
 }

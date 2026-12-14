@@ -38,7 +38,7 @@ pub async fn identify_visitor(State(state):State<AppState>, mut req: Request, ne
         let cookie = Cookie::build((VISITOR_COOKIE, id.to_string()))
             .http_only(true)
             .same_site(SameSite::Lax)
-            .secure(state.cookie_secure)
+            .secure(state.config.cookie_secure)
             .path("/")
             .max_age(time::Duration::days(365))
             .build();
